@@ -14,6 +14,7 @@ A Core Python student-records application with a command-line interface and a St
 - Record and update marks for catalogue subjects and retained historical subjects.
 - Track attended and total class counts.
 - View student reports, grades, course-wise assessment coverage, rankings, toppers, and academic summaries.
+- Update marks and attendance for registered students. Student deletion and name or programme changes are not available in the current interfaces.
 - Run either the CLI or Streamlit interface against the same data file.
 - Validate loaded records, report rejected row numbers, back up before replacement, and recover valid rows explicitly.
 
@@ -32,7 +33,9 @@ To use the command-line interface:
 python python_project.py
 ```
 
-Both entry points resolve `plain.txt` beside `student_backend.py`, regardless of the current working directory. The file is created when the first student is registered. To load the fictional demo records first, copy `plain.txt.example` to `plain.txt`:
+When both entry points run locally from this project, they use the same `StudentStore` and resolve `plain.txt` beside `student_backend.py`, regardless of the current working directory. The file is created when the first student is registered. Streamlit shows the active data-file path in its sidebar. The sidebar download button exports the records currently loaded by that app as `plain.txt`.
+
+To load the fictional demo records first, copy `plain.txt.example` to `plain.txt`:
 
 ```bash
 # macOS / Linux
@@ -66,7 +69,9 @@ On startup, an unreadable file is distinguished from a new installation. Malform
 
 Writes are serialized across processes using a file lock. The application writes a validated snapshot to a temporary file beside the data file, flushes it, backs up the previous data, and then atomically replaces the original. A failed save reports the failure and leaves the previous data file intact; a successful message is shown only after replacement completes. Each mutation reloads the latest file while holding the lock, so concurrent CLI/web updates do not overwrite a stale snapshot.
 
-The Streamlit deployment uses file-based storage, not a database. Its data persistence depends on the hosting platform's filesystem lifecycle; use it as a demonstration and avoid real student information.
+### Local and deployed storage
+
+A local CLI and a local Streamlit app share the project’s `plain.txt`. A deployed Streamlit app runs on the hosting server and uses a separate server-side file; it cannot update the `plain.txt` on your computer or in your Git checkout. Streamlit Community Cloud does not guarantee persistence for files written to its local filesystem. Use the Streamlit download button to save a copy of the records currently loaded by the deployed app. For reliable long-term hosted storage shared with a local CLI, connect both interfaces to a persistent remote database. Use fictional records in a public demo and do not commit real student information.
 
 ## Course catalogue scope
 
@@ -80,7 +85,10 @@ The catalogue is fixed in code and provides course selection and subject lists. 
 | `student_backend.py` | Student model, validation, file storage, ranking policy, and shared service |
 | `streamlit_app.py` | Streamlit interface using the shared backend service |
 | `plain.txt.example` | Fictional demo fixture; copy to the ignored runtime file to use it |
-| `plain.txt` | Local runtime data file; created beside the backend and ignored by Git |
+| `plain.txt` | Active local runtime data file; created beside the backend and ignored by Git |
+| `plain.txt.bak` | Previous snapshot made before an ordinary save |
+| `plain.txt.recovery.bak` | Original source preserved during explicit recovery |
+| `plain.txt.lock` | Coordinates concurrent CLI and Streamlit writes |
 | `test_storage.py` | Focused automated tests for validation, recovery, persistence, and reports |
 | `marks_parser_demo.py` | Small manual parsing demonstration |
 | `requirements.txt` | Streamlit dependency |
@@ -102,6 +110,12 @@ After copying the demo fixture, run `python python_project.py` and select:
 1. **5** to search for `DEMO001` and see the 91.50 average, current required-subject coverage, and 80% attendance.
 2. **7** to inspect provisional rankings and their tie policy.
 3. **10** to exit. Submitted edits are saved when each operation succeeds; exit does not rewrite the data file.
+
+## Architecture and OOP
+
+`Student` is a dataclass that holds one student's record and provides average, grade, attendance, and assessment-status behavior. `StudentStore` is the shared service used by both interfaces; it hides file parsing, validation, locking, backups, recovery, and atomic writes behind methods such as `add_student`, `update_mark`, and `update_attendance`. This keeps the UI and CLI focused on input and display while centralizing the rules.
+
+The project demonstrates encapsulation and abstraction through the model and storage service. It does not currently use inheritance or polymorphism because the supported programmes share the same student and grading behavior.
 
 ## Project challenges and learnings
 

@@ -4,7 +4,6 @@ import streamlit as st
 
 import student_backend as project
 
-
 st.set_page_config(page_title="Student Academic Management System", layout="wide")
 
 st.html("""
@@ -33,7 +32,8 @@ st.html("""
 <div class="academic-banner"><h1>Student Academic Management System</h1></div>
 """)
 
-store = project.StudentStore()
+store = project.StudentStore(project.DATA_FILE)
+st.sidebar.caption(f"Data file: {store.path}")
 loaded = store.load()
 
 if loaded.read_error:
@@ -69,6 +69,26 @@ menu = [
     "Academic Summary",
 ]
 page = st.sidebar.radio("Choose an option", menu, key="menu_option")
+
+export_lines = []
+for student in students.values():
+    marks_text = ";".join(
+        f"{subject}:{mark:g}" for subject, mark in student.marks.items()
+    )
+    export_lines.append(
+        f"{student.student_id}|{student.name}|{student.course}|{marks_text}|"
+        f"{student.attended_classes}|{student.total_classes}"
+    )
+export_text = "\n".join(export_lines)
+if export_text:
+    export_text += "\n"
+st.sidebar.download_button(
+    "Download current data as plain.txt",
+    data=export_text,
+    file_name="plain.txt",
+    mime="text/plain",
+    use_container_width=True,
+)
 
 
 def save_error_message(error: Exception) -> None:
