@@ -2,11 +2,7 @@
 
 A Core Python student-records application with a command-line interface and a Streamlit web interface. It records marks and attendance, calculates grades and averages, and produces individual and summary reports.
 
-<p align="center">
-  <a href="https://yash301201-student-academic-management-sys-streamlit-app-teu5oq.streamlit.app/"><strong>Open the live Streamlit app →</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/Yash301201/Student-Academic-Management-System"><strong>Browse the source</strong></a>
-</p>
+The web interface is built with Streamlit and is intended to run locally for demonstrations. Start it with the command below, then open `http://localhost:8501` in your browser.
 
 ## Features
 
